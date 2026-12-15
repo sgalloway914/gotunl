@@ -2,3 +2,5 @@
 *.txt
 build
 vendor
+/gotunl
+/coverage.out
