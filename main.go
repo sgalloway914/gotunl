@@ -53,7 +53,9 @@ func listConnections(gt *gotunl.Gotunl, output string) { // add output format as
 		ptmp.name = gjson.Get(p.Conf, "name").String()
 		ptmp.id = p.ID
 		if strings.Contains(cons, pid) {
-			ptmp.status = strings.Title(gjson.Get(cons, pid+".status").String())
+			if st := gjson.Get(cons, pid+".status").String(); st != "" {
+				ptmp.status = titleCase(st)
+			}
 			ptmp.serverAddr = gjson.Get(cons, pid+".server_addr").String()
 			ptmp.clientAddr = gjson.Get(cons, pid+".client_addr").String()
 			ptmp.timestamp = gjson.Get(cons, pid+".timestamp").Int()
@@ -88,6 +90,13 @@ func listConnections(gt *gotunl.Gotunl, output string) { // add output format as
 		}
 	}
 	table.Render()
+}
+
+func titleCase(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 func setOutputFormat(tbl *tablewriter.Table, output string) *tablewriter.Table {
@@ -164,7 +173,7 @@ func formatSince(t time.Time) string {
 }
 
 func usage(a *flag.Flag) {
-	if a.Name == "l" || a.Name == "v" {
+	if a.Name == "l" || a.Name == "v" || a.Name == "debug" {
 		fmt.Printf("  -%v \t\t%v\n", a.Name, a.Usage)
 	} else if a.Name == "o" {
 		fmt.Printf("  -%v <output>\t%v\n", a.Name, a.Usage)
@@ -185,12 +194,14 @@ func main() {
 	d := flag.String("d", "", "Disconnect profile or \"all\"")
 	o := flag.String("o", "table", "Output format table|tsv (default is table)")
 	v := flag.Bool("v", false, "Show version")
+	dbg := flag.Bool("debug", false, "Dump raw service profile state while connecting (stderr)")
 
 	flag.Parse()
 	if len(os.Args) < 2 {
 		flag.Usage()
 		os.Exit(1)
 	}
+	gt.Debug = *dbg
 	if *l {
 		listConnections(&gt, *o)
 		os.Exit(0)
